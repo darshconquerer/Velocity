@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 366 71" fill="none" role="img" aria-label="Velocity">
+  <title>Velocity</title>
+  <g stroke="#182339" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M6 29h28M12 39h16M4 49h24" stroke-width="6"/>
+            <path d="M24 60L37 9" stroke-width="7"/>
+            <path d="M36 12C55 0 67 23 87 11L76 45C57 57 46 34 27 46Z" fill="#fffdf0" stroke-width="6"/>
+            <path d="M36 12C41 9 45 9 49 10L46 19C42 18 38 18 33 21ZM61 13Q68 16 74 15L71 24Q65 25 58 22ZM46 19L58 22 55 30 43 27ZM71 24Q78 24 84 20L81 28Q75 32 68 32ZM31 29Q37 26 43 27L40 35Q34 35 29 37ZM55 30Q62 33 68 32L65 41Q59 42 52 39ZM40 35L52 39 49 47 37 44ZM65 41Q72 41 79 36L76 45Q69 50 62 49Z" stroke="none" fill="#182339"/>
+            </g>
+  <defs>
+    <g id="velocity-wordmark" fill="#fffef9" fill-rule="evenodd">
+      <path fill="#ffd33f" d="M0 0H12L19 29L26 0H38L26 42H12Z"/>
+      <path d="M40 0H69V9H51V16H67V25H51V33H69V42H40Z"/>
+      <path d="M73 0H84V32H100V42H73Z"/>
+      <path d="M115 0H124Q136 0 136 12V30Q136 42 124 42H115Q103 42 103 30V12Q103 0 115 0ZM117 9Q114 9 114 13V29Q114 33 117 33H122Q125 33 125 29V13Q125 9 122 9Z"/>
+      <path d="M152 0H161Q173 0 173 12V16H162V13Q162 9 159 9H154Q151 9 151 13V29Q151 33 154 33H159Q162 33 162 29V26H173V30Q173 42 161 42H152Q140 42 140 30V12Q140 0 152 0Z"/>
+      <path d="M177 0H188V42H177Z"/>
+      <path d="M191 0H223V10H212.5V42H201.5V10H191Z"/>
+      <path d="M225 0H237L244 16L251 0H263L249.5 26V42H238.5V26Z"/>
+    </g>
+  </defs>
+  <g transform="translate(99 13) skewX(-12)" stroke-linejoin="round">
+    <use href="#velocity-wordmark" stroke="#182339" stroke-width="8"/>
+    <use href="#velocity-wordmark"/>
+  </g>
+</svg>
