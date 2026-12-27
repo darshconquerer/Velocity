@@ -6,6 +6,9 @@ const resetButton = document.getElementById("reset");
 const fullscreenButton = document.getElementById("fullscreen");
 const position = document.getElementById("position");
 const lap = document.getElementById("lap");
+const cars = document.getElementById("cars");
+const roadWidth = 36;
+let car;
 
 const pickleRun = [
     {x: 292, y: 220},
@@ -29,7 +32,8 @@ const startX = pickleRun[0].x;
 const startY = pickleRun[0].y;
 const step = 5;
 let flagX = startX;
-let flagY = startY;
+const flagStartY = startY - roadWidth/2 - 8;
+let flagY = flagStartY;
 
 const track = [];
 let lapLength = 0;
@@ -91,26 +95,120 @@ function drawDot(point, color){
     pen.strokeStyle = "#18243b";
     pen.stroke();
 }
+
+function directionAt(distance){
+    const behind = pointAt((distance - 3 + lapLength) % lapLength);
+    const ahead = pointAt((distance + 3)% lapLength);
+    return Math.atan2(ahead.y - behind.y, ahead.x -behind.x);
+}
+function paintLine(width, color, pattern){
+    pen.lineWidth = width;
+    pen.strokeStyle = color;
+    pen.setLineDash(pattern);
+    pen.stroke();
+}
+function drawSign(x, y, direction){
+    pen.save();
+    pen.translate(x, y);
+    pen.scale(direction, 1);
+    pen.fillStyle = "rgb(24, 36, 59)";
+    pen.fillRect(-1, -10, 3, 11);
+    pen.fillRect(-9, -18, 19, 13);
+    pen.fillStyle = "rgb()";
+    pen.fillStyle = "rgb(255, 211, 63)";
+    pen.fillRect(-8, -17, 17, 11);
+    pen.fillStyle = "rgb(24, 36, 59)";
+    for(let row = -4; row <= 4; row++){
+        const offset = Math.abs(row);
+        pen.fillRect(-2 - offset, row - 12, 4, 1);
+        pen.fillRect(4 - offset, row - 12, 4, 1);
+    }
+    pen.restore();
+}
 function drawTrack(){
+    drawSign(122, 24, -1);
+    drawSign(411, 21, -1);
+    drawSign(366, 241, 1);
+
+    pen.save();
     pen.beginPath();
     pen.moveTo(startX, startY);
     for(let i = 1; i < track.length; i++){
         pen.lineTo(track[i].x, track[i].y);
     }
     pen.closePath();
-    pen.lineWidth = 7;
-    pen.strokeStyle = "#18243b";
-    pen.stroke();
+    pen.lineJoin = "round";
 
-    drawDot(track[0], "#ffd33f");
+    const curb = lapLength/104;
+    const dash = lapLength/116;
+    paintLine(roadWidth + 15, "#285d3866", []);
+    paintLine(roadWidth + 11, "#18243b", []);
+    paintLine(roadWidth + 8, "#fffdf0", []);
+    paintLine(roadWidth + 8, "#fa4e48", [curb, curb]);
+    paintLine(roadWidth + 2, "#373b50", []);
+    paintLine(roadWidth, "#696f7c", []);
+    paintLine(roadWidth - 3, "#5c6370", []);
+    paintLine(2, "#fffce0cc", [dash, dash]);
+    pen.restore();
+
     for(let i = 1; i <= 3; i++){
-        drawDot(pointAt(lapLength*i / 4), "#42e6ff");
+        drawDot(pointAt(lapLength*i/4), "rgb(66, 230, 255)");
     }
+}
+function drawCone(x, y){
+    pen.fillStyle = "rgb(24, 36, 59)";
+    pen.fillRect(x - 4, y, 9, 2);
+    for(let row = 0; row < 8; row++){
+        const size = 1 + Math.floor(row/3);
+        pen.fillStyle = "rgb(24, 36, 59)";
+        pen.fillRect(x - size - 1, y - 8 + row, size*2 + 3, 1);
+        pen.fillStyle = "rgb(255, 211, 63)";
+        if(row === 3 || row === 4){
+            pen.fillStyle = "rgb(255, 253, 240)";
+        }
+        pen.fillRect(x - size, y - 8 + row, size*2 + 1, 1);
+    }
+}
+
+function drawStartLine(){
+    pen.save();
+    pen.translate(startX, startY);
+    pen.rotate(directionAt(0));
+    pen.fillStyle = "rgb(24, 36, 59)";
+    pen.fillRect(-4, -roadWidth/2, 8, roadWidth);
+    pen.fillStyle = "rgb(255, 253, 240)";
+
+    for(let row = 0; row < roadWidth/4; row++){
+        const x= (row % 2)*4 - 4;
+        pen.fillRect(x, row * 4 - roadWidth/2, 4, 4);
+    }
+    pen.restore();
+    for(let x = startX + 19; x <= startX + 33; x += 14){
+        drawCone(x, flagStartY - 3);
+        drawCone(x, startY + roadWidth/2 + 15);
+    }
+}
+function parkCar(){
+    const distance = lapLength - 22;
+    car = pointAt(distance);
+    car.angle = directionAt(distance);
+}
+function drawCar(){
+    pen.save();
+    pen.translate(car.x, car.y);
+    pen.rotate(car.angle);
+    pen.imageSmoothingEnabled = false;
+    pen.fillStyle = "rgba(22, 33, 60, 0.659)";
+    pen.fillRect(-13, -5, 26, 15);
+    pen.drawImage(cars, 0, 0, 28, 17, -14, -8, 28, 17);
+    pen.restore();
 }
 
 function drawField(){
     pen.drawImage(grass, 0 ,0);
     drawTrack();
+    drawStartLine();
+    drawCar();
     pen.drawImage(flag, flagX - 10, flagY -24, 36, 26);
     position.textContent = "X" + flagX + " . Y " + flagY;
 }
@@ -152,7 +250,7 @@ function handleKey(event){
     event.preventDefault();
 }
 function resetFlag(){
-    moveFlag(startX, startY);
+    moveFlag(startX, flagStartY);
 }
 function toggleFullscreen(){
     if(document.fullscreenElement){
@@ -172,6 +270,7 @@ function updateFullscreen(){
 }
 function startGame(){
     buildTrack();
+    parkCar();
     drawField();
     resetButton.disabled = false;
     field.addEventListener("click", placeFlag);
@@ -183,4 +282,4 @@ function startGame(){
         document.addEventListener("fullscreenchange", updateFullscreen);
     }
 }
-window.addEventListener("load", startGame);
+window.addEventListener("load", startGame); 

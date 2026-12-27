@@ -14,3 +14,8 @@ Made it using 18 points and smoothened bend.
 I wanted to split the lap in four parts.
 I put a blue dot on each quarter and a yellow one at the start.
 Next I'll draw the car behind the sstarting line.
+
+#3 DevLog - 27/12/26
+I turned thin line around pickle run into a proper road and added red and white curbs and dashed line in the middle.
+I parked the car few pixels behind the starting line, facing the first bend.
+Next, I'll get the car moving.
