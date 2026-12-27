@@ -10,6 +10,14 @@ const cars = document.getElementById("cars");
 const roadWidth = 36;
 let car;
 
+const speed = document.getElementById("speed");
+const pedals = {gas: false, brake: false};
+const stepsPerSecond = 120;
+const timeStep = 1/stepsPerSecond;
+const topSpeed = 130;
+let lastTick = null;
+const background = document.createElement("canvas");
+
 const pickleRun = [
     {x: 292, y: 220},
     { x: 349, y: 207 },
@@ -26,6 +34,9 @@ const pickleRun = [
     { x: 92, y: 54 },
     { x: 57, y: 78 },
     { x: 55, y: 121 },
+    { x: 89, y: 163 },
+    { x: 150, y: 197 },
+    { x: 218, y: 218 }
 ];
 
 const startX = pickleRun[0].x;
@@ -192,7 +203,116 @@ function parkCar(){
     const distance = lapLength - 22;
     car = pointAt(distance);
     car.angle = directionAt(distance);
+    car.distance = distance;
+    car.speed = 0;
+    car.throttle = 0;
 }
+
+function setupPedal(button, key){
+    let keyDown = false;
+    let buttonDown = false;
+
+    function updatePedal(){
+        pedals[button.id] = keyDown || buttonDown;
+        button.classList.toggle("held", pedals[button.id]);
+    }
+
+    function readKey(event){
+        if(event.key.toLowerCase() === key){
+            keyDown = event.type === "keydown";
+            updatePedal();
+        }
+        else if(event.target === button && (event.key === " " || event.key === "Enter")){
+            event.preventDefault();
+            buttonDown = event.type === "keydown";
+            updatePedal();
+        }
+    }
+
+    function releaseButton(){
+        buttonDown = false;
+        updatePedal();
+    }
+
+    function releasePedal(){
+        keyDown = false;
+        releaseButton();
+        lastTick = null;
+    }
+
+    button.addEventListener("pointerdown", function(event){
+        if(event.button === 0){
+            button.setPointerCapture(event.pointerId);
+            buttonDown = true;
+            updatePedal();
+        }
+    });
+    button.addEventListener("pointerup", releaseButton);
+    button.addEventListener("pointercancel", releaseButton);
+    button.addEventListener("lostpointercapture", releaseButton);
+    button.addEventListener("blur", releaseButton);
+    document.addEventListener("keydown", readKey);
+    document.addEventListener("keyup", readKey);
+    window.addEventListener("blur", releasePedal);
+    document.addEventListener("visibilitychange", releasePedal);
+}
+function slowDown(rate){
+    const amount = rate*timeStep;
+    if(car.speed > 0){
+        car.speed = Math.max(0, car.speed - amount);
+    }
+    else{
+        car.speed = Math.min(0, car.speed + amount);
+    }
+}
+
+function updateEngine(){
+    const gas = pedals.gas;
+    const brake = pedals.brake;
+
+    if((brake && car.speed > 0) || (gas && car.speed < 0) || (gas && brake)){
+        car.throttle = 0;
+        slowDown(245);
+    }
+    else if(gas){
+        car.throttle += (1 - car.throttle)*18*timeStep;
+        const power = Math.min(155, (topSpeed - car.speed)*5);
+        car.speed += power*car.throttle*timeStep;
+    }
+    else if(brake){
+        car.throttle += (1 - car.throttle)*15*timeStep;
+        car.speed = Math.max(-44, car.speed - 62*car.throttle*timeStep);
+    }
+    else{
+        car.throttle -= car.throttle * 15* timeStep;
+        slowDown(24*(1 - 0.6*car.throttle));
+    }
+    car.distance += car.speed*timeStep;
+    car.distance = (car.distance + lapLength) % lapLength;
+}
+function followTrack(){
+    const point = pointAt(car.distance);
+    car.x = point.x;
+    car.y = point.y;
+    car.angle = directionAt(car.distance);
+}
+function gameLoop(time){
+    const tick = Math.round(time * stepsPerSecond/1000);
+    if(lastTick === null){
+        lastTick = tick;
+    }
+    const steps = Math.min(tick - lastTick, 12);
+    lastTick = tick;
+    if(car.speed !== 0 || pedals.gas || pedals.brake){
+        for(let i = 0; i < steps; i++){
+            updateEngine();
+        }
+        followTrack();
+        drawField();
+    }
+    window.requestAnimationFrame(gameLoop);
+}
+
 function drawCar(){
     pen.save();
     pen.translate(car.x, car.y);
@@ -204,13 +324,28 @@ function drawCar(){
     pen.restore();
 }
 
-function drawField(){
-    pen.drawImage(grass, 0 ,0);
+function drawBackground(){
+    pen.drawImage(grass, 0, 0);
     drawTrack();
     drawStartLine();
+    background.width = field.width;
+    background.height = field.height;
+    background.getContext("2d").drawImage(field, 0, 0);
+}
+
+function drawField(){
+    pen.drawImage(background, 0 ,0);
     drawCar();
     pen.drawImage(flag, flagX - 10, flagY -24, 36, 26);
-    position.textContent = "X" + flagX + " . Y " + flagY;
+
+    const kmh = Math.round(Math.abs(car.speed));
+    let reading = kmh + " km/h";
+    if(car.speed < 0 && kmh > 0){
+        reading = "R " + reading;
+    }
+    if(speed.textContent !== reading){
+        speed.textContent = reading;
+    }
 }
 function moveFlag(x, y){
     if(x < 10){
@@ -222,8 +357,12 @@ function moveFlag(x, y){
     if(y < 24){
         y = 24;
     }
+    if(y > field.height - 2){
+        y = field.height - 2;
+    }
     flagX = x;
     flagY = y;
+    position.textContent = "X "+ flagX + " . Y " + flagY;
     drawField();
 }
 function placeFlag(event){
@@ -238,10 +377,10 @@ function handleKey(event){
     else if (event.key === "ArrowRight"){
         moveFlag(flagX + step, flagY);
     }
-    else if (event.key === "ArrowRight"){
+    else if (event.key === "ArrowUp"){
         moveFlag(flagX, flagY - step);
     }
-    else if (event.key === "ArrowRight"){
+    else if (event.key === "ArrowDown"){
         moveFlag(flagX, flagY + step);
     }
     else {
@@ -271,7 +410,11 @@ function updateFullscreen(){
 function startGame(){
     buildTrack();
     parkCar();
-    drawField();
+    drawBackground();
+    resetFlag();
+    setupPedal(document.getElementById("gas"), "w");
+    setupPedal(document.getElementById("brake"), "s");
+    window.requestAnimationFrame(gameLoop);
     resetButton.disabled = false;
     field.addEventListener("click", placeFlag);
     document.addEventListener("keydown", handleKey);

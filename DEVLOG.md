@@ -19,3 +19,12 @@ Next I'll draw the car behind the sstarting line.
 I turned thin line around pickle run into a proper road and added red and white curbs and dashed line in the middle.
 I parked the car few pixels behind the starting line, facing the first bend.
 Next, I'll get the car moving.
+
+#4 DevLog - 28/12/26
+I got the car running, it has got motion now. Holding W speeds it up to 130 kmh now.
+When I let go, it slowly come to a stop. 
+Holding S slows down faster and reverses
+Did try making it playable for phones too, it works but something is broken idk what
+Also, did some debugging
+
+Next is giving it some steering
